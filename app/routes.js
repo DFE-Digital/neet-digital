@@ -18,20 +18,14 @@ router.use((req, res, next) => {
     next();
 });
 
-if (config.RouteVersion) {
-    router.use(`/${config.RouteVersion}`, require(`./views/${config.RouteVersion}/routing`)());
-    // Keep the rebrand journey mounted for research even when Heroku is pinned
-    // to an earlier version. soleVersion on that earlier version does not 404
-    // /round6-rebrand.
-    if (config.RouteVersion !== 'round6-rebrand') {
-        router.use('/round6-rebrand', require('./views/round6-rebrand/routing')());
-    }
+if (config.RouteVersion && !knownRouteVersions.includes(config.RouteVersion)) {
+    throw new Error(`Unknown ROUTE_VERSION: ${config.RouteVersion}`);
 }
-else {
-    router.use(`/exam-results`, require(`./views/exam-results/routing`)());
-    router.use(`/round4-mvp`, require(`./views/round4-mvp/routing`)());
-    router.use(`/round5-local`, require(`./views/round5-local/routing`)());
-    router.use(`/round6-rebrand`, require(`./views/round6-rebrand/routing`)());
-}
+
+// ROUTE_VERSION chooses the default/root experience, not which journey URLs
+// are available. Keep every journey's routes mounted for direct access.
+knownRouteVersions.forEach((routeVersion) => {
+    router.use(`/${routeVersion}`, require(`./views/${routeVersion}/routing`)());
+});
 
 module.exports = router;
